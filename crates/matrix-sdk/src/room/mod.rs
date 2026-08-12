@@ -2038,6 +2038,19 @@ impl Room {
         Ok(())
     }
 
+    /// Shares this room's history keys with `user_id`, INDEPENDENTLY of any
+    /// invitation.
+    ///
+    /// `invite_user_by_id` already shares history, but it does so AT INVITE
+    /// TIME — before the invitee's device keys are published, which is the
+    /// exact ordering that makes the share useless for a flow where the
+    /// invitee joins first and is recognised later.
+    #[cfg(feature = "e2e-encryption")]
+    #[instrument(skip_all)]
+    pub async fn share_history_with(&self, user_id: &UserId) -> Result<()> {
+        shared_room_history::share_room_history(self, user_id.to_owned()).await
+    }
+
     /// Invite the specified user by third party id to this room.
     ///
     /// # Arguments
