@@ -156,6 +156,27 @@ impl SasVerification {
         self.inner.emoji()
     }
 
+    /// Get the indices of the seven emojis of the short auth string.
+    ///
+    /// [`SasVerification::emoji()`] carries `Emoji::description`, and those
+    /// descriptions are ENGLISH string literals compiled into this crate. An
+    /// application that shows the short auth string in any other language
+    /// cannot use them, and `EmojiShortAuthString`'s own documentation says as
+    /// much: "If you have a table of translated descriptions for the emojis
+    /// you will want to use this field."
+    ///
+    /// That field is reachable on `matrix_sdk_crypto::Sas`, which this type
+    /// wraps and does not re-expose. This is the missing passthrough, so a
+    /// localised client can index its own table instead of matching on
+    /// English.
+    ///
+    /// The indices address the emoji table in the [spec].
+    ///
+    /// [spec]: https://spec.matrix.org/unstable/client-server-api/#sas-method-emoji
+    pub fn emoji_index(&self) -> Option<[u8; 7]> {
+        self.inner.emoji_index()
+    }
+
     /// Get the decimal version of the short auth string.
     pub fn decimals(&self) -> Option<(u16, u16, u16)> {
         self.inner.decimals()
