@@ -1071,6 +1071,45 @@ impl Encryption {
             .map(|r| VerificationRequest { inner: r, client: self.client.clone() })
     }
 
+    /// Get all the ongoing verification requests we have with the given user.
+    ///
+    /// [`Encryption::get_verification_request()`] answers only for a flow id
+    /// the caller already knows. A client that did not observe the
+    /// `m.key.verification.request` event has no such id, and therefore no way
+    /// to discover that somebody is waiting for it to answer -- short of
+    /// installing an event handler purely to remember the id, which is state
+    /// the crypto crate is already keeping.
+    ///
+    /// [`OlmMachine::get_verification_requests()`] has been public for exactly
+    /// this, and this is the missing passthrough.
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// # use matrix_sdk::{Client, ruma::user_id};
+    /// # use url::Url;
+    /// # async {
+    /// # let homeserver = Url::parse("http://example.com")?;
+    /// # let client = Client::new(homeserver).await?;
+    /// let alice = user_id!("@alice:example.org");
+    ///
+    /// for request in client.encryption().get_verification_requests(alice).await {
+    ///     println!("Alice is asking to be verified: {:?}", request.flow_id());
+    /// }
+    /// # anyhow::Ok(()) };
+    /// ```
+    pub async fn get_verification_requests(&self, user_id: &UserId) -> Vec<VerificationRequest> {
+        let olm = self.client.olm_machine().await;
+        let Some(olm) = olm.as_ref() else {
+            return Vec::new();
+        };
+
+        olm.get_verification_requests(user_id)
+            .into_iter()
+            .map(|inner| VerificationRequest { inner, client: self.client.clone() })
+            .collect()
+    }
+
     /// Get a specific device of a user.
     ///
     /// # Arguments
